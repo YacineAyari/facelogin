@@ -8,7 +8,7 @@ if [ "${1:-}" != --oui ]; then read -rp "Supprimer Facelogin et les visages de T
 [ ! -x /usr/local/sbin/facelogin-verrouillage ] || /usr/local/sbin/facelogin-verrouillage desactiver || exit 1
 [ ! -e $GREETER ] || sed -i '/^# >>> facelogin$/,/^# <<< facelogin$/d' $GREETER
 systemctl disable --now facelogin.service 2>/dev/null; systemctl stop facelogin-moteur.service 2>/dev/null
-rm -f "${DEHORS[@]}"; rm -rf "$X"; systemctl daemon-reload
+rm -f "${DEHORS[@]}"; rm -rf "$X"; icones; systemctl daemon-reload
 if [ -e /etc/facelogin/custom.conf.orig ]; then echo "La connexion automatique avait été coupée ; réactivez-la dans Paramètres > Utilisateurs si besoin."; fi
 rm -rf /opt/facelogin.precedent /opt/facelogin /etc/facelogin /var/lib/facelogin
 getent passwd facelogin >/dev/null && userdel facelogin; getent passwd facelogin-moteur >/dev/null && userdel facelogin-moteur

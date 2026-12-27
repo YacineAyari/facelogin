@@ -15,6 +15,8 @@ complet() {  # verifie que tout est present et intact avant de toucher au system
   [ ! -e "$BIN/SHA256SUMS" ] || (cd "$BIN" && sha256sum -c --quiet SHA256SUMS >&2) || return 1
   (cd "$R/models" && sha256sum -c --quiet "$R/rust/modele/modeles.sha256" >&2) || return 1; }
 
+icones() {  # sans cela, GNOME se fie a l'ancienne liste et n'affiche pas l'icone
+  local t=/usr/share/icons/hicolor; touch $t; if command -v gtk-update-icon-cache >/dev/null; then gtk-update-icon-cache -q -f $t || true; fi; }
 poser() { install -D -m "$1" "$2" "$3.new"; mv "$3.new" "$3"; }  # poser DROITS SOURCE CIBLE : remplace d'un seul coup
 
 copier() {  # installe tous les fichiers du projet depuis $R
@@ -26,7 +28,7 @@ copier() {  # installe tous les fichiers du projet depuis $R
   for f in detection reconnaissance points; do poser 644 "$R/models/$f.flm" $D/models/$f.flm; done
   install -m 644 "$R"/rust/systemd/facelogin{,-moteur}.service /etc/systemd/system/
   install -m 644 "$R"/extension/facelogin@local/* "$X/"
-  install -D -m 644 "$R/gui/local.facelogin.Config.svg" "$ICONE"; install -m 644 "$R/gui/local.facelogin.Config.desktop" "$LANCEUR"
+  install -D -m 644 "$R/gui/local.facelogin.Config.svg" "$ICONE"; install -m 644 "$R/gui/local.facelogin.Config.desktop" "$LANCEUR"; icones
   poser 644 "$BIN/libpam_facelogin.so" "$M"
   [ -s $D/camera.json ] || { "$BIN/facelogin-moteur" camera > $D/camera.json.new && mv $D/camera.json.new $D/camera.json; }
   chmod 644 $D/camera.json
