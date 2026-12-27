@@ -1,0 +1,17 @@
+[package]
+name = "facelogin-pam"
+description = "Assistant PAM de Facelogin, lancé par le module pour chaque authentification"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+facelogin-commun = { path = "../commun" }
+serde_json = "1"
+zeroize = "1.8"
+
+[lints]
+workspace = true

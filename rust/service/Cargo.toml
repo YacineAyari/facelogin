@@ -1,0 +1,18 @@
+[package]
+name = "facelogind"
+description = "Service de Facelogin : garde les données chiffrées et décide ; l'image est analysée par un processus séparé"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+facelogin-commun = { path = "../commun" }
+serde_json = "1"
+zeroize = "1.8"
+aes-gcm = { version = "0.10", default-features = false, features = ["aes", "alloc", "zeroize"] }
+
+[lints]
+workspace = true

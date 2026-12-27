@@ -1,0 +1,30 @@
+#!/bin/bash
+# Active ou desactive le visage dans GDM pour tout le PC, ou pour un seul compte (compte-activer).
+set -euo pipefail
+F=/etc/pam.d/gdm-password; B='# >>> facelogin'; E='# <<< facelogin'; H=/opt/facelogin/service/facelogin-pam
+[ "$(id -u)" = 0 ] || { echo "Lancez avec sudo."; exit 1; }
+strip() { sed "/^$B\$/,/^$E\$/d" "$F"; }
+write() { local t; t=$(mktemp /etc/pam.d/.facelogin.XXXXXX); cat > "$t"; chmod 644 "$t"; mv "$t" "$F"; }
+case "${1:-}" in
+  desactiver) OUT=$(strip); echo "$OUT" | write; echo "Visage désactivé, mot de passe seul.";;
+  compte-activer)  # met en place GDM si besoin, puis active ce compte ; les autres gardent leur reglage
+    grep -q "^$B\$" "$F" || "$0" activer; facelogin-ctl verrouillage-activer ${2:+"$2"};;
+  activer|apercu)
+    # En cas d'echec du visage, la 3e ligne saute les deux suivantes et rend la main au mot de passe.
+    OUT=$(strip | awk -v b="$B" -v e="$E" -v h="$H" '
+      /^@include common-auth[ \t]*$/ && !n { n=1
+        print b
+        print "auth required pam_permit.so"
+        print "auth [success=1 default=ignore] pam_facelogin.so visage"
+        print "auth [default=2] pam_permit.so"
+        print "auth optional pam_gnome_keyring.so"
+        print "auth sufficient pam_permit.so"
+        print e
+        print
+        print b; print "auth optional pam_exec.so quiet expose_authtok " h " mot-de-passe-ok"; print e; next }
+      { print } END { if (!n) exit 1 }') || { echo "Structure de $F inattendue, rien modifié."; exit 1; }
+    if [ "$1" = apercu ]; then echo "$OUT"; exit; fi
+    mkdir -p /etc/facelogin; [ -e /etc/facelogin/gdm-password.orig ] || cp -p "$F" /etc/facelogin/gdm-password.orig
+    echo "$OUT" | write; echo "Visage activé.";;
+  *) echo "usage : sudo facelogin-verrouillage {activer|desactiver|apercu} (tout le PC) ou compte-activer [utilisateur]"; exit 1;;
+esac

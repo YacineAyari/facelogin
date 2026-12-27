@@ -1,0 +1,8 @@
+.facelogin { spacing: 6px; padding-top: 14px; }
+.facelogin-texte { font-size: 11pt; font-weight: 500; text-align: center; }
+.facelogin-bouton { padding: 9px 18px; border-radius: 99px; font-size: 11pt; font-weight: 500; color: rgba(255, 255, 255, 0.85); background-color: rgba(255, 255, 255, 0.10); transition-duration: 150ms; }
+.facelogin-bouton:hover { color: #ffffff; background-color: rgba(255, 255, 255, 0.18); }
+.facelogin-bouton:active { background-color: rgba(255, 255, 255, 0.26); }
+.facelogin-bouton:focus { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55); }
+.facelogin-bouton-contenu { spacing: 10px; }
+.facelogin-glyphe { width: 20px; height: 20px; }

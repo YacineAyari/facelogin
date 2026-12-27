@@ -1,0 +1,52 @@
+[Unit]
+Description=Reconnaissance faciale infrarouge (facelogin)
+StartLimitIntervalSec=120
+StartLimitBurst=40
+
+[Service]
+ExecStart=/opt/facelogin/.venv/bin/python -I -B /opt/facelogin/service/facelogind.py
+User=facelogin
+Group=facelogin
+SupplementaryGroups=video
+LoadCredentialEncrypted=facelogin-key:/etc/facelogin/key.cred
+StateDirectory=facelogin
+StateDirectoryMode=0700
+RuntimeDirectory=facelogin
+Environment=OPENCV_LOG_LEVEL=ERROR
+# Au demarrage, le TPM refuse la cle tant que le noyau y enregistre des mesures : on reessaie vite.
+Restart=on-failure
+RestartSec=200ms
+UMask=0077
+LimitCORE=0
+MemoryMax=1G
+MemorySwapMax=0
+# Isolation
+DevicePolicy=closed
+DeviceAllow=char-video4linux rw
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateIPC=yes
+ProtectProc=invisible
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+# Donnees personnelles : ne jamais publier
+data/
+camera.json
+
+# Telecharge ou genere
+models/
+.venv/
+tools/
+__pycache__/
+*.pyc
+*.so
+facelogin-*.tar.gz

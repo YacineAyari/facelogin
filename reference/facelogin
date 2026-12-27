@@ -1,0 +1,3 @@
+#!/bin/bash
+H=$(dirname "$(readlink -f "$0")"); R=$(dirname "$H")
+exec "$R/.venv/bin/python" "$H/src/facelogin.py" "$@"

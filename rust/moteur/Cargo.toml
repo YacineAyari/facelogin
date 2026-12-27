@@ -1,0 +1,18 @@
+[package]
+name = "facelogin-moteur"
+description = "Moteur de Facelogin : caméra infrarouge et analyse d'image, dans un processus isolé qui ne décide rien"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+facelogin-commun = { path = "../commun" }
+facelogin-modele = { path = "../modele" }
+libc = "0.2"
+serde_json = "1"
+
+[lints]
+workspace = true

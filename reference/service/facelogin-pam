@@ -1,0 +1,64 @@
+#!/usr/bin/python3 -I
+"""Assistant PAM (root). Code 0 = visage reconnu ; a la connexion, ecrit aussi le mot de passe descelle.
+Tout autre code : PAM demande le mot de passe."""
+import glob, json, os, pwd, socket, subprocess, sys, time
+
+WAIT = 60  # secondes de recherche ; taper le mot de passe l'interrompt
+
+def ask(retry=0, **req):
+    end = time.monotonic() + retry
+    while True:
+        try:
+            with socket.socket(socket.AF_UNIX) as s:
+                s.settimeout(75 if req.get("wait") else 8)
+                s.connect("/run/facelogin/socket")
+                s.sendall((json.dumps(req) + "\n").encode())
+                return json.loads(s.makefile(encoding="utf-8").readline())
+        except (FileNotFoundError, ConnectionRefusedError):  # le service demarre encore
+            if time.monotonic() > end:
+                raise
+            time.sleep(0.2)
+
+def locked_session(uid):
+    """Vrai si l'utilisateur a deja une session graphique locale verrouillee."""
+    run = lambda *a: subprocess.run(["/usr/bin/loginctl", *a], capture_output=True, text=True, timeout=3).stdout
+    for line in run("list-sessions", "--no-legend").splitlines():
+        p = dict(l.split("=", 1) for l in run("show-session", line.split()[0], "-p", "User", "-p", "Class",
+                 "-p", "Type", "-p", "Remote", "-p", "LockedHint").splitlines() if "=" in l)
+        if (p.get("User"), p.get("Class"), p.get("Remote"), p.get("LockedHint")) == (str(uid), "user", "no", "yes") \
+                and p.get("Type") in ("wayland", "x11"):
+            return True
+    return False
+
+def main(mode):
+    if os.environ.get("PAM_TYPE") != "auth" or os.environ.get("PAM_RHOST"):
+        return 1
+    uid = pwd.getpwnam(os.environ["PAM_USER"]).pw_uid
+    if uid == 0:
+        return 1
+    if mode == "mot-de-passe-ok":  # le mot de passe vient d'etre verifie par PAM, il arrive sur l'entree standard
+        ask(cmd="reset", uid=uid)
+        secret = sys.stdin.buffer.read(1025).rstrip(b"\0").decode()
+        if secret and ask(cmd="status", uid=uid).get("login"):
+            ask(cmd="store", uid=uid, secret=secret)
+        return 0
+    if mode not in ("visage", "test-verrou", "test-connexion"):
+        return 1
+    if any("closed" in open(f).read() for f in glob.glob("/proc/acpi/button/lid/*/state")):
+        return 1
+    if mode == "test-verrou" or (mode == "visage" and locked_session(uid)):
+        return 0 if ask(cmd="verify", uid=uid, wait=WAIT, lock=True).get("ok") is True else 1
+    if mode == "visage" and os.environ.get("PAM_SERVICE") != "gdm-password":
+        return 1
+    r = ask(retry=4, cmd="login", uid=uid, wait=WAIT)
+    if r.get("ok") is not True or not r.get("secret"):
+        return 1
+    sys.stdout.write(r["secret"])
+    sys.stdout.flush()
+    return 0
+
+try:
+    code = main(sys.argv[1] if len(sys.argv) == 2 else "")
+except Exception:
+    code = 1
+sys.exit(code)

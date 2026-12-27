@@ -1,0 +1,49 @@
+[Unit]
+Description=Moteur de reconnaissance faciale (facelogin) : caméra, sans accès aux données
+StartLimitIntervalSec=120
+StartLimitBurst=40
+
+[Service]
+ExecStart=/opt/facelogin/service/facelogin-moteur
+User=facelogin-moteur
+Group=facelogin-moteur
+SupplementaryGroups=video
+RuntimeDirectory=facelogin-moteur
+InaccessiblePaths=-/var/lib/facelogin -/etc/facelogin
+Environment=OPENCV_LOG_LEVEL=ERROR
+Restart=always
+RestartSec=1s
+UMask=0077
+LimitCORE=0
+MemoryMax=256M
+MemorySwapMax=0
+# Isolation
+DevicePolicy=closed
+DeviceAllow=char-video4linux rw
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateIPC=yes
+ProtectProc=invisible
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+
+[Install]
+WantedBy=multi-user.target

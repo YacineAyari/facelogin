@@ -1,0 +1,16 @@
+#!/bin/bash
+# Connexion par visage au demarrage. Desactiver efface aussi le mot de passe chiffre.
+set -euo pipefail
+C=/etc/gdm3/custom.conf
+[ "$(id -u)" = 0 ] || { echo "Lancez avec sudo."; exit 1; }
+case "${1:-}" in
+  activer)
+    if grep -qiE '^\s*AutomaticLoginEnable\s*=\s*true' "$C"; then
+      [ -e /etc/facelogin/custom.conf.orig ] || cp -p "$C" /etc/facelogin/custom.conf.orig
+      sed -i -E 's/^\s*AutomaticLoginEnable\s*=\s*true/AutomaticLoginEnable=false/I' "$C"
+      echo "Connexion automatique désactivée."
+    fi
+    facelogin-ctl connexion-activer ${2:+"$2"}; facelogin-verrouillage activer;;
+  desactiver) facelogin-ctl connexion-desactiver ${2:+"$2"};;
+  *) echo "usage : sudo facelogin-connexion {activer|desactiver} [utilisateur]"; exit 1;;
+esac

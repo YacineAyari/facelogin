@@ -1,0 +1,8 @@
+{
+  "uuid": "facelogin@local",
+  "name": "Facelogin",
+  "description": "Animation de reconnaissance faciale sur l'écran de verrouillage",
+  "shell-version": ["46", "50"],
+  "session-modes": ["user", "unlock-dialog", "gdm"],
+  "version": 2
+}

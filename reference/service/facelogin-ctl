@@ -1,0 +1,54 @@
+#!/usr/bin/python3 -I
+"""Client du service facelogin."""
+import json, os, pwd, select, socket, sys
+CMDS = {"verifier": "verify", "etat": "status", "enregistrer": "enroll", "ameliorer": "improve", "supprimer": "delete",
+        "deverrouiller": "reset", "tester": "test",
+        "verrouillage-activer": "lock-on", "verrouillage-desactiver": "lock-off", "connexion-activer": "login-on", "connexion-desactiver": "login-off"}
+def call(req, live=False, path="/run/facelogin/socket"):
+    with socket.socket(socket.AF_UNIX) as s:
+        s.settimeout(150)
+        s.connect(path)
+        s.sendall((json.dumps(req) + "\n").encode())
+        for line in s.makefile(encoding="utf-8"):
+            r = json.loads(line)
+            if "ok" in r:
+                return r
+            if live:  # pour l'interface graphique
+                print(json.dumps(r), flush=True)
+            elif "info" in r:
+                print(r["info"], flush=True)
+    return dict(ok=False, reason="service interrompu")
+def guided(action, uid):
+    """Pour l'interface : enchaine les captures demandees sur l'entree standard, sans redemander le mot de passe.
+    S'arrete quand l'interface ferme le tube, ou apres 3 minutes sans demande."""
+    ok = False
+    while action in ("enregistrer", "ameliorer"):
+        try:
+            r = call(dict(cmd=CMDS[action], uid=uid), True)
+        except OSError as e:
+            r = dict(ok=False, reason=f"service injoignable : {e}")
+        ok = r["ok"]
+        print(json.dumps(dict(result=dict(ok=ok, reason=r.get("reason", "")))), flush=True)
+        action = sys.stdin.readline().strip() if select.select([sys.stdin], [], [], 180)[0] else ""
+    sys.exit(0 if ok else 1)
+def main():
+    live = "--direct" in sys.argv
+    if live:
+        sys.argv.remove("--direct")
+    if len(sys.argv) not in (2, 3) or sys.argv[1] not in CMDS:
+        sys.exit("usage : facelogin-ctl {verifier|etat|verrouillage-desactiver}\n"
+                 "        sudo facelogin-ctl {enregistrer|ameliorer|supprimer|deverrouiller|tester|verrouillage-activer} [utilisateur]")
+    try:
+        uid = pwd.getpwnam(sys.argv[2]).pw_uid if len(sys.argv) == 3 else \
+            int(os.environ.get("SUDO_UID") or os.environ.get("PKEXEC_UID") or os.getuid())
+        if live:
+            guided(sys.argv[1], uid)
+        r = call(dict(cmd=CMDS[sys.argv[1]], uid=uid))
+    except KeyError:
+        sys.exit("utilisateur inconnu")
+    except OSError as e:
+        sys.exit(f"service injoignable : {e}")
+    print("OUI" if r["ok"] else "NON", *(f"{k}={v}" for k, v in r.items() if k != "ok" and v != ""))
+    sys.exit(0 if r["ok"] else 1)
+if __name__ == "__main__":
+    main()

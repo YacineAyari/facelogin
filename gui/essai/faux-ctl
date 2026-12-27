@@ -1,0 +1,19 @@
+#!/usr/bin/python3
+"""Imite facelogin-ctl --direct, sans camera ni droits. Le fichier "faux" contient le motif d'echec voulu."""
+import json, os, sys, time
+ALL = [("face","Regardez l'écran, tête droite",0,0),("gauche","Tournez légèrement la tête vers VOTRE GAUCHE",.2,0),("droite","Tournez légèrement la tête vers VOTRE DROITE",-.2,0),("haut","Levez légèrement le menton",0,16),("bas","Baissez légèrement le menton",0,-16)]
+say = lambda m: print(json.dumps(m), flush=True)
+open(os.environ["ESSAI_OUT"] + "/lancements", "a").write("x")
+def run(action):
+    P = [ALL[0], ("bouge","Bougez doucement la tête en regardant l'écran",.1,0)] if action == "ameliorer" else ALL
+    faux = open(os.environ["ESSAI_OUT"] + "/faux").read()
+    for n,(pose,text,turn,nod) in enumerate(P):
+        say(dict(info=text))
+        for i in range(14):
+            time.sleep(.05); got = max(0, i-5); wait = i < 6
+            say(dict(live=dict(pose=pose,n=n,total=len(P),got=got,need=8,hint="encore un peu" if n and i in (3,4,5) else "",box=[.5,.55,.42] if n or i > 3 else None,turn=0 if wait else turn,nod=0 if wait else nod)))
+        if n == 1 and faux: return dict(ok=False, reason=faux)
+    return dict(ok=True, reason="")
+a = sys.argv[1]
+while a: say(dict(result=run(a))); a = sys.stdin.readline().strip()
+open(os.environ["ESSAI_OUT"] + "/lancements", "a").write("-")

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Facelogin
+Comment=Régler la reconnaissance faciale
+Exec=/opt/facelogin/gui/facelogin-reglages
+Icon=local.facelogin.Config
+Categories=Settings;GNOME;GTK;
+Keywords=visage;connexion;verrouillage;
